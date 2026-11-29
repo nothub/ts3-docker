@@ -65,6 +65,7 @@ echo "start" >&2
 docker run --detach --name "${name}" --read-only \
     --env TS3SERVER_LICENSE=accept \
     --env TS3SNAP_PASS="${pass}" \
+    --env TS3SNAP_SECRET=smoke-test-secret \
     --volume "${name}-data:/data" \
     --volume "${name}-snapshots:/snapshots" \
     "${image}" > /dev/null
@@ -86,6 +87,9 @@ query "channeldelete cid=$(query "channelfind pattern=smoke" | grep -o 'cid=[0-9
 ! has_channel smoke || fail "channel not deleted"
 # Places the file the way the README shows.
 docker exec --interactive "${name}" sh -c 'cat > /snapshots/placed.json' < "${tmp}/placed.json"
+if docker exec --env TS3SNAP_SECRET= "${name}" restore /snapshots/placed.json > /dev/null 2>&1; then
+    fail "restore without TS3SNAP_SECRET succeeded, snapshot is not encrypted"
+fi
 docker exec "${name}" restore /snapshots/placed.json > /dev/null 2>&1 || fail "restore failed"
 wait_for 30 has_channel smoke || fail "channel missing after restore"
 
