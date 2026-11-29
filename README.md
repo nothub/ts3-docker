@@ -14,7 +14,6 @@ services:
   ts3:
     image: n0thub/ts3
     restart: unless-stopped
-    command: query_protocols=ssh
     environment:
       TS3SERVER_LICENSE: accept
       TS3SNAP_PASS: ${TS3SNAP_PASS}
@@ -30,8 +29,9 @@ volumes:
   snapshots:
 ```
 
-Arguments after the image name are passed to the server, for example
-`query_protocols=ssh`.
+Arguments after the image name are passed to the server. ServerQuery listens
+only on ssh by default. To also enable raw query and WebQuery, pass for
+example `query_protocols=raw,ssh,http`.
 
 The server runs as uid and gid 1000. Named volumes get that owner
 automatically. A bind mount needs it set by hand:
@@ -130,9 +130,9 @@ that line from `/data/query_ip_allowlist.txt` unless you need it.
 ### server ports
 
 - 9987/udp - Voice
-- 10011/tcp - ServerQuery (raw)
+- 10011/tcp - ServerQuery (raw), off by default
 - 10022/tcp - ServerQuery (ssh)
-- 10080/tcp - WebQuery (http)
-- 10443/tcp - WebQuery (https)
+- 10080/tcp - WebQuery (http), off by default
+- 10443/tcp - WebQuery (https), off by default
 - 30033/tcp - Filetransfer
 - 41144/tcp - TSDNS

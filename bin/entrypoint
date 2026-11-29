@@ -2,6 +2,11 @@
 
 set -eu
 
+# Raw query and WebQuery send passwords in plain text, so only ssh is on by
+# default. The server takes the last of repeated parameters, so a
+# query_protocols argument from the user overrides this one.
+set -- "query_protocols=ssh" "$@"
+
 # The serveradmin password comes from TS3SNAP_PASS, so snapshot and restore
 # log in with the same setting.
 if test -n "${TS3SNAP_PASS:-}"; then

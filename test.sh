@@ -20,7 +20,7 @@ tmp="$(mktemp --directory)"
 pass="smoke-test-pass"
 
 cleanup() {
-    docker rm --force "${name}" > /dev/null 2>&1 || true
+    docker rm --force "${name}" "${name}-default" > /dev/null 2>&1 || true
     docker volume rm --force "${name}-data" "${name}-snapshots" > /dev/null 2>&1 || true
     rm -rf "${tmp}"
 }
@@ -99,7 +99,7 @@ docker run --detach --name "${name}" --read-only \
     --env TS3SNAP_SECRET=smoke-test-secret \
     --volume "${name}-data:/data" \
     --volume "${name}-snapshots:/snapshots" \
-    "${image}" > /dev/null
+    "${image}" query_protocols=raw,ssh > /dev/null
 wait_for 30 query "whoami" || fail "query does not answer"
 
 echo "rootless" >&2
@@ -136,6 +136,20 @@ echo "password stays out of the logs" >&2
 if docker logs --since "${restarted}" "${name}" 2>&1 | grep --quiet "${pass}"; then
     fail "password in container logs"
 fi
+
+echo "only ssh query by default" >&2
+default="${name}-default"
+docker run --detach --name "${default}" --env TS3SERVER_LICENSE=accept "${image}" > /dev/null
+listening() {
+    docker exec "${default}" nc -z localhost "$1"
+}
+wait_for 30 listening 10022 || fail "no ssh query by default"
+for port in 10011 10080; do
+    if listening "${port}"; then
+        fail "port ${port} listens by default"
+    fi
+done
+docker rm --force "${default}" > /dev/null
 
 echo "prune" >&2
 # Daily snapshots from July to Sunday 2026-11-29, plus a foreign file.
