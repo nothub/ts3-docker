@@ -1,13 +1,14 @@
 #!/bin/sh
 
-# Deletes backups in /backups (or $1) except the newest of each of the last
-# BACKUP_KEEP_DAILY days, BACKUP_KEEP_WEEKLY ISO weeks and BACKUP_KEEP_MONTHLY
-# months that have a backup. Each count includes the current period. Only
-# files written by backup (localhost-<YYYY-MM-DD>.json) are touched.
+# Deletes snapshots in /snapshots (or $1) except the newest of each of the last
+# SNAPSHOT_KEEP_DAILY days, SNAPSHOT_KEEP_WEEKLY ISO weeks and SNAPSHOT_KEEP_MONTHLY
+# months that have a snapshot. Each count includes the current period. Only
+# files written by the snapshot command (localhost-<YYYY-MM-DD>.json) are
+# touched.
 
 set -eu
 
-dir="${1:-/backups}"
+dir="${1:-/snapshots}"
 
 seen_day=""
 seen_week=""
@@ -19,7 +20,7 @@ keep() {
     test "$(echo "$1" | wc -w)" -lt "$3"
 }
 
-# Newest first, so the first backup seen of each period is the one kept.
+# Newest first, so the first snapshot seen of each period is the one kept.
 printf '%s\n' "${dir}"/localhost-[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9].json | sort -r | while read -r path; do
     test -e "${path}" || continue
     file="${path##*/}"
@@ -30,21 +31,21 @@ printf '%s\n' "${dir}"/localhost-[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9].json
     month="$(date -d "${date}" +%Y-%m)"
 
     kept=false
-    if keep "${seen_day}" "${day}" "${BACKUP_KEEP_DAILY}"; then
+    if keep "${seen_day}" "${day}" "${SNAPSHOT_KEEP_DAILY}"; then
         seen_day="${seen_day} ${day}"
         kept=true
     fi
-    if keep "${seen_week}" "${week}" "${BACKUP_KEEP_WEEKLY}"; then
+    if keep "${seen_week}" "${week}" "${SNAPSHOT_KEEP_WEEKLY}"; then
         seen_week="${seen_week} ${week}"
         kept=true
     fi
-    if keep "${seen_month}" "${month}" "${BACKUP_KEEP_MONTHLY}"; then
+    if keep "${seen_month}" "${month}" "${SNAPSHOT_KEEP_MONTHLY}"; then
         seen_month="${seen_month} ${month}"
         kept=true
     fi
 
     if test "${kept}" = false; then
         rm -f -- "${path}"
-        echo >&2 "pruned backup: ${file}"
+        echo >&2 "pruned snapshot: ${file}"
     fi
 done

@@ -33,12 +33,12 @@ COPY bin/ /usr/local/bin/
 
 # Docker gives a new named volume the owner of the image directory it is
 # mounted on, so these must belong to the runtime user.
-RUN install -d -o 1000 -g 1000 -m 0700 /data /backups
+RUN install -d -o 1000 -g 1000 -m 0700 /data /snapshots
 
 ENV TS3SERVER_LICENSE=view
-ENV BACKUP_KEEP_DAILY=2
-ENV BACKUP_KEEP_WEEKLY=2
-ENV BACKUP_KEEP_MONTHLY=4
+ENV SNAPSHOT_KEEP_DAILY=2
+ENV SNAPSHOT_KEEP_WEEKLY=2
+ENV SNAPSHOT_KEEP_MONTHLY=4
 
 USER 1000:1000
 WORKDIR /data
