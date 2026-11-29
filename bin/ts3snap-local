@@ -1,9 +1,15 @@
 #!/bin/sh
 
 # Runs ts3snap against the server in this container. Credentials and secret
-# come from TS3SNAP_USER, TS3SNAP_PASS and TS3SNAP_SECRET.
+# come from TS3SNAP_USER, TS3SNAP_PASS and TS3SNAP_SECRET. Without
+# TS3SNAP_PASS, the password the entrypoint generated is used.
 
 set -eu
+
+if test -z "${TS3SNAP_PASS:-}" && test -e /data/serveradmin_password; then
+    TS3SNAP_PASS="$(cat /data/serveradmin_password)"
+    export TS3SNAP_PASS
+fi
 
 # query_protocols can disable either protocol. The loopback address is on
 # the server's default query allowlist, so no flood limits apply.
