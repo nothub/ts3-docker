@@ -42,6 +42,6 @@ USER 1000:1000
 WORKDIR /data
 VOLUME /data
 
-EXPOSE 9987/udp 10011 10022 10080 10443 30033 41144
+EXPOSE 9987/udp 10022 30033 41144
 
 ENTRYPOINT ["/sbin/tini", "--", "/usr/local/bin/entrypoint"]
