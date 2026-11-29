@@ -22,6 +22,11 @@
   ],
   "packageRules": [
     {
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["alpine"],
+      "pinDigests": false
+    },
+    {
       "matchDepNames": ["teamspeak-server"],
       "minimumReleaseAgeBehaviour": "timestamp-optional",
       "postUpgradeTasks": {
