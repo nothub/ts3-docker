@@ -44,9 +44,40 @@ wait_for() {
     done
 }
 
+# query <command> logs in, runs the command and prints its response. Each
+# command waits for its error line, since the server drops commands that are
+# still unanswered when the connection closes.
 query() {
-    printf 'login serveradmin %s\nuse 1\n%s\nquit\n' "${pass}" "$1" \
-        | docker exec --interactive "${name}" nc localhost 10011
+    local line cmd out="" status=0
+    coproc NC { docker exec --interactive "${name}" nc localhost 10011; }
+    # The server greets with two lines.
+    read -r -t 10 line <&"${NC[0]}" || return 1
+    read -r -t 10 line <&"${NC[0]}" || return 1
+    for cmd in "login serveradmin ${pass}" "use 1" "$1"; do
+        printf '%s\n' "${cmd}" >&"${NC[1]}"
+        out=""
+        while read -r -t 10 line <&"${NC[0]}"; do
+            line="${line//$'\r'/}"
+            case "${line}" in
+                "error id=0 "*) break ;;
+                "error "*)
+                    status=1
+                    break
+                    ;;
+                *) out="${out}${line}"$'\n' ;;
+            esac
+        done
+        if test "${status}" -ne 0; then
+            break
+        fi
+    done
+    printf 'quit\n' >&"${NC[1]}"
+    # docker exec only exits once its stdin is closed.
+    local fd="${NC[1]}"
+    exec {fd}>&-
+    wait "${NC_PID}" || true
+    printf '%s' "${out}"
+    return "${status}"
 }
 
 has_channel() {
