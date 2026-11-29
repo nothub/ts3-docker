@@ -1,5 +1,3 @@
-# syntax=docker/dockerfile:1
-
 FROM alpine:3 AS fetch
 
 ARG VERSION="3.13.9"
