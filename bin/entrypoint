@@ -7,16 +7,26 @@ set -eu
 # query_protocols argument from the user overrides this one.
 set -- "query_protocols=ssh" "$@"
 
-# The serveradmin password comes from TS3SNAP_PASS, so snapshot and restore
-# log in with the same setting.
+# snapshot and restore log in as serveradmin, so the entrypoint needs its
+# password. Without TS3SNAP_PASS it uses a generated one, kept in /data. A
+# password is only generated before the server creates its database, since
+# setting one later would replace the password that existing tools use.
+pwfile=/data/serveradmin_password
+if test -z "${TS3SNAP_PASS:-}" && test ! -e "${pwfile}" && test ! -e /data/ts3server.sqlitedb; then
+    (umask 077 && tr -dc 'A-Za-z0-9' < /dev/urandom | head -c 24 > "${pwfile}")
+fi
+if test -z "${TS3SNAP_PASS:-}" && test -e "${pwfile}"; then
+    TS3SNAP_PASS="$(cat "${pwfile}")"
+fi
 if test -n "${TS3SNAP_PASS:-}"; then
+    export TS3SNAP_PASS
     set -- "serveradmin_password=${TS3SNAP_PASS}" "$@"
 fi
 
 # /snapshots exists in the image, so only a mount keeps snapshots outside the
 # container.
 if test -z "${TS3SNAP_PASS:-}"; then
-    echo >&2 "snapshots disabled: TS3SNAP_PASS is not set"
+    echo >&2 "snapshots disabled: set TS3SNAP_PASS to the serveradmin password"
 elif ! awk '$5 == "/snapshots" { found = 1 } END { exit !found }' /proc/self/mountinfo; then
     echo >&2 "snapshots disabled: /snapshots is not a mount"
 else

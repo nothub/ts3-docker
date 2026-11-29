@@ -137,7 +137,7 @@ if docker logs --since "${restarted}" "${name}" 2>&1 | grep --quiet "${pass}"; t
     fail "password in container logs"
 fi
 
-echo "only ssh query by default" >&2
+echo "defaults: only ssh query, generated password" >&2
 default="${name}-default"
 docker run --detach --name "${default}" --env TS3SERVER_LICENSE=accept "${image}" > /dev/null
 listening() {
@@ -149,6 +149,20 @@ for port in 10011 10080; do
         fail "port ${port} listens by default"
     fi
 done
+docker exec "${default}" snapshot > /dev/null 2>&1 || fail "snapshot with generated password failed"
+docker rm --force "${default}" > /dev/null
+
+# A generated password would replace the one an existing server's tools use.
+echo "no generated password for an existing server" >&2
+docker rm --force "${name}" > /dev/null
+docker run --detach --name "${default}" --env TS3SERVER_LICENSE=accept \
+    --volume "${name}-data:/data" "${image}" > /dev/null
+wait_for 30 listening 10022 || fail "existing server does not start"
+if docker exec "${default}" test -e /data/serveradmin_password; then
+    fail "password generated for an existing server"
+fi
+docker logs "${default}" 2>&1 | grep --quiet "snapshots disabled: set TS3SNAP_PASS" \
+    || fail "no hint to set TS3SNAP_PASS"
 docker rm --force "${default}" > /dev/null
 
 echo "prune" >&2
