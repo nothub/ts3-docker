@@ -18,6 +18,14 @@
       "matchStrings": ["ARG VERSION=\"(?<currentValue>[^\"]+)\""],
       "datasourceTemplate": "custom.teamspeak-server",
       "depNameTemplate": "teamspeak-server"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/(^|/)Dockerfile$/"],
+      "matchStrings": ["ARG TS3SNAP_VERSION=\"(?<currentValue>[^\"]+)\""],
+      "datasourceTemplate": "github-releases",
+      "depNameTemplate": "nothub/ts3snap",
+      "extractVersionTemplate": "^v(?<version>.+)$"
     }
   ],
   "packageRules": [

@@ -1,0 +1,117 @@
+#!/usr/bin/env bash
+
+# Smoke test for the image. Builds it unless IMAGE names an existing one.
+
+set -o errexit
+set -o nounset
+set -o pipefail
+
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "${root}"
+
+image="${IMAGE:-}"
+if test -z "${image}"; then
+    image="ts3-docker:test"
+    docker build --quiet --tag "${image}" . > /dev/null
+fi
+
+name="ts3-smoke-$$"
+pass="smoke-test-pass"
+
+cleanup() {
+    docker rm --force "${name}" > /dev/null 2>&1 || true
+    docker volume rm --force "${name}-data" "${name}-backups" > /dev/null 2>&1 || true
+}
+trap cleanup EXIT
+
+fail() {
+    echo "FAIL: $*" >&2
+    docker logs "${name}" >&2 || true
+    exit 1
+}
+
+# wait_for <seconds> <command...> retries the command until it succeeds.
+wait_for() {
+    local deadline="$((SECONDS + $1))"
+    shift
+    until "$@" > /dev/null 2>&1; do
+        if test "${SECONDS}" -ge "${deadline}"; then
+            return 1
+        fi
+        sleep 1
+    done
+}
+
+query() {
+    printf 'login serveradmin %s\nuse 1\n%s\nquit\n' "${pass}" "$1" \
+        | docker exec --interactive "${name}" nc localhost 10011
+}
+
+has_channel() {
+    query "channelfind pattern=$1" | grep --quiet "channel_name=$1"
+}
+
+backups() {
+    docker exec "${name}" ls /backups | grep --count '^localhost-.*\.json$'
+}
+
+has_backup() {
+    test "$(backups)" -ge 1
+}
+
+echo "start" >&2
+docker run --detach --name "${name}" --read-only \
+    --env TS3SERVER_LICENSE=accept \
+    --env TS3SNAP_PASS="${pass}" \
+    --volume "${name}-data:/data" \
+    --volume "${name}-backups:/backups" \
+    "${image}" > /dev/null
+wait_for 30 query "whoami" || fail "query does not answer"
+
+echo "rootless" >&2
+uid="$(docker exec "${name}" id -u)"
+test "${uid}" = "1000" || fail "server runs as uid ${uid}"
+
+echo "first backup" >&2
+wait_for 120 has_backup || fail "no backup after 120s"
+
+echo "restore" >&2
+query "channelcreate channel_name=smoke channel_flag_permanent=1" > /dev/null
+has_channel smoke || fail "channel not created"
+docker exec "${name}" ts3snap-local create /backups/restore-test.json > /dev/null 2>&1
+query "channeldelete cid=$(query "channelfind pattern=smoke" | grep -o 'cid=[0-9]*' | cut -d = -f 2) force=1" > /dev/null
+! has_channel smoke || fail "channel not deleted"
+docker exec "${name}" restore /backups/restore-test.json > /dev/null 2>&1 || fail "restore failed"
+wait_for 30 has_channel smoke || fail "channel missing after restore"
+
+echo "restart" >&2
+restarted="$(date +%s)"
+docker restart "${name}" > /dev/null
+wait_for 30 query "whoami" || fail "query does not answer after restart"
+docker exec "${name}" backup > /dev/null 2>&1 || fail "backup failed after restart"
+test "$(backups)" = "1" || fail "expected one backup after restart, found $(backups)"
+
+# The server prints the password itself once, when it creates the account.
+echo "password stays out of the logs" >&2
+if docker logs --since "${restarted}" "${name}" 2>&1 | grep --quiet "${pass}"; then
+    fail "password in container logs"
+fi
+
+echo "prune" >&2
+# Daily backups from July to Sunday 2026-11-29, plus a foreign file.
+kept="$(docker run --rm --tmpfs /backups:uid=1000,gid=1000 --entrypoint sh "${image}" -c '
+    cd /backups
+    day="$(date -d 2026-07-01 +%s)"
+    end="$(date -d 2026-11-29 +%s)"
+    while test "${day}" -le "${end}"; do
+        touch "localhost-$(date -d "@${day}" +%F).json"
+        day="$((day + 86400))"
+    done
+    touch ts.hub.lol-2026-01-01.json
+    prune 2> /dev/null
+    ls | sort | tr "\n" " "
+')"
+want="localhost-2026-08-31.json localhost-2026-09-30.json localhost-2026-10-31.json localhost-2026-11-22.json localhost-2026-11-28.json localhost-2026-11-29.json ts.hub.lol-2026-01-01.json "
+test "${kept}" = "${want}" || fail "prune kept: ${kept}"
+
+echo "ok" >&2

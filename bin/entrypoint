@@ -1,0 +1,36 @@
+#!/bin/sh
+
+set -eu
+
+# The serveradmin password comes from TS3SNAP_PASS, so backup and restore
+# log in with the same setting.
+if test -n "${TS3SNAP_PASS:-}"; then
+    set -- "serveradmin_password=${TS3SNAP_PASS}" "$@"
+fi
+
+# /backups exists in the image, so only a mount keeps backups outside the
+# container.
+if test -z "${TS3SNAP_PASS:-}"; then
+    echo >&2 "backups disabled: TS3SNAP_PASS is not set"
+elif ! awk '$5 == "/backups" { found = 1 } END { exit !found }' /proc/self/mountinfo; then
+    echo >&2 "backups disabled: /backups is not a mount"
+else
+    # Backup names carry the date, so one success per day is enough. The
+    # first try waits a minute for the server, a failed one ten more.
+    (
+        last=""
+        while true; do
+            sleep 60
+            today="$(date +%F)"
+            if test "${today}" != "${last}"; then
+                if backup && prune; then
+                    last="${today}"
+                else
+                    sleep 540
+                fi
+            fi
+        done
+    ) &
+fi
+
+exec /opt/ts3/ts3server dbsqlpath=/opt/ts3/sql/ "$@"

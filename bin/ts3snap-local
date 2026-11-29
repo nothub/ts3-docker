@@ -1,0 +1,19 @@
+#!/bin/sh
+
+# Runs ts3snap against the server in this container. Credentials and secret
+# come from TS3SNAP_USER, TS3SNAP_PASS and TS3SNAP_SECRET.
+
+set -eu
+
+# query_protocols can disable either protocol. The loopback address is on
+# the server's default query allowlist, so no flood limits apply.
+if nc -z localhost 10011; then
+    set -- --proto=raw --port=10011 "$@"
+elif nc -z localhost 10022; then
+    set -- --proto=ssh --port=10022 "$@"
+else
+    echo >&2 "no ServerQuery on localhost:10011 (raw) or localhost:10022 (ssh)"
+    exit 1
+fi
+
+exec ts3snap --host=localhost "$@"

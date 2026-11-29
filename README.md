@@ -2,22 +2,109 @@
 
 [docker hub](https://hub.docker.com/r/n0thub/ts3)
 
+A TeamSpeak 3 server that runs as uid 1000, with daily backups by
+[ts3snap](https://github.com/nothub/ts3snap).
+
 ---
 
 ### run example
 
-```shell
-docker run -it --rm           \
-  -e PUID=666                 \
-  -e PGID=777                 \
-  -e TS3SERVER_LICENSE=accept \
-  -p 9987:9987/udp            \
-  -p 30033:30033              \
-  -p 127.0.0.1:10022:10022    \
-  -v ${PWD}/data:/data        \
-  "n0thub/ts3"                \
-  "query_protocols=ssh"
+```yaml
+services:
+  ts3:
+    image: n0thub/ts3
+    restart: unless-stopped
+    command: query_protocols=ssh
+    environment:
+      TS3SERVER_LICENSE: accept
+      TS3SNAP_PASS: ${TS3SNAP_PASS}
+    ports:
+      - 9987:9987/udp
+      - 30033:30033
+      - 127.0.0.1:10022:10022
+    volumes:
+      - data:/data
+      - backups:/backups
+volumes:
+  data:
+  backups:
 ```
+
+Arguments after the image name are passed to the server, for example
+`query_protocols=ssh`.
+
+The server runs as uid and gid 1000. Named volumes get that owner
+automatically. A bind mount needs it set by hand:
+
+```shell
+mkdir data backups && chown 1000:1000 data backups
+```
+
+---
+
+### environment
+
+- `TS3SERVER_LICENSE` - set to `accept` to accept the TeamSpeak license
+- `TS3SNAP_PASS` - ServerQuery password of `serveradmin`, set on every start
+- `TS3SNAP_SECRET` - encrypts backups with this password when set
+- `BACKUP_KEEP_DAILY` - default `2`
+- `BACKUP_KEEP_WEEKLY` - default `2`
+- `BACKUP_KEEP_MONTHLY` - default `4`
+
+---
+
+### backups
+
+With `TS3SNAP_PASS` set and a volume mounted on `/backups`, the container
+writes `localhost-<YYYY-MM-DD>.json` once a day. Old backups are pruned to the
+newest of each of the last 2 days, 2 ISO weeks and 4 months, each count
+including the current one. With the defaults that keeps today's and
+yesterday's backup, the one from last week and one from each of the last
+3 months. Other files in `/backups` are left alone.
+
+Backup and restore by hand:
+
+```shell
+docker compose exec ts3 backup
+docker compose exec ts3 restore /backups/localhost-2026-11-29.json
+```
+
+`restore` replaces the server's configuration and restarts the virtual
+server. Avatars and privilege keys are deleted, see the
+[ts3snap docs](https://github.com/nothub/ts3snap/blob/trunk/USAGE.txt).
+
+`ts3snap-local` runs any ts3snap command against the server in the container,
+for example `ts3snap-local create /backups/before-upgrade.json`.
+
+---
+
+### ServerQuery flood protection
+
+The server limits query commands per IP and bans clients that send too many.
+Addresses in `/data/query_ip_allowlist.txt` are exempt. Backups connect from
+the container itself, which is on that list by default.
+
+---
+
+### migrating from the root image
+
+Earlier images started as root and changed the owner of `/data` to `PUID` and
+`PGID`. `PUID` and `PGID` are no longer read. Give existing data to uid 1000
+once:
+
+```shell
+docker run --rm --user 0 --entrypoint chown -v <volume>:/data n0thub/ts3 -R 1000:1000 /data
+```
+
+Earlier images also added the Docker gateway to the query allowlist. Remove
+that line from `/data/query_ip_allowlist.txt` unless you need it.
+
+---
+
+### tags
+
+- `latest`, `3.13`, `3.13.9` - newest build
+- `3.13.9-r<n>` - one build, never moves
 
 ---
 

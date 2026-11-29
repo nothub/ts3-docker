@@ -1,0 +1,50 @@
+#!/bin/sh
+
+# Deletes backups in /backups (or $1) except the newest of each of the last
+# BACKUP_KEEP_DAILY days, BACKUP_KEEP_WEEKLY ISO weeks and BACKUP_KEEP_MONTHLY
+# months that have a backup. Each count includes the current period. Only
+# files written by backup (localhost-<YYYY-MM-DD>.json) are touched.
+
+set -eu
+
+dir="${1:-/backups}"
+
+seen_day=""
+seen_week=""
+seen_month=""
+
+# keep <seen-list> <key> <limit> succeeds if key is new and within the limit.
+keep() {
+    case " $1 " in *" $2 "*) return 1 ;; esac
+    test "$(echo "$1" | wc -w)" -lt "$3"
+}
+
+# Newest first, so the first backup seen of each period is the one kept.
+printf '%s\n' "${dir}"/localhost-[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9].json | sort -r | while read -r path; do
+    test -e "${path}" || continue
+    file="${path##*/}"
+    date="${file#localhost-}"
+    date="${date%.json}"
+    day="$(date -d "${date}" +%F)"
+    week="$(date -d "${date}" +%G-W%V)"
+    month="$(date -d "${date}" +%Y-%m)"
+
+    kept=false
+    if keep "${seen_day}" "${day}" "${BACKUP_KEEP_DAILY}"; then
+        seen_day="${seen_day} ${day}"
+        kept=true
+    fi
+    if keep "${seen_week}" "${week}" "${BACKUP_KEEP_WEEKLY}"; then
+        seen_week="${seen_week} ${week}"
+        kept=true
+    fi
+    if keep "${seen_month}" "${month}" "${BACKUP_KEEP_MONTHLY}"; then
+        seen_month="${seen_month} ${month}"
+        kept=true
+    fi
+
+    if test "${kept}" = false; then
+        rm -f -- "${path}"
+        echo >&2 "pruned backup: ${file}"
+    fi
+done
