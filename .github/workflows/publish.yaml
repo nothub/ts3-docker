@@ -5,8 +5,13 @@ on:
       - trunk
     paths:
       - Dockerfile
-      - entrypoint.sh
+      - bin/**
+      - test.sh
       - .github/workflows/publish.yaml
+  pull_request:
+  # Weekly rebuild, so Alpine fixes ship without a TeamSpeak release.
+  schedule:
+    - cron: '17 4 * * 1'
   workflow_dispatch:
 jobs:
   main:
@@ -17,21 +22,35 @@ jobs:
         uses: actions/checkout@v7
 
       - name: 'Find TS3 version'
-        run: echo "TS3_VERSION=$(echo "$(cat Dockerfile | grep "VERSION=")" | sed -E 's/.*=//g' | tr -d '"')" >> $GITHUB_ENV
+        run: |
+          version="$(sed -n 's/^ARG VERSION="\(.*\)"$/\1/p' Dockerfile)"
+          echo "TS3_VERSION=${version}" >> "${GITHUB_ENV}"
+          echo "TS3_MINOR=${version%.*}" >> "${GITHUB_ENV}"
+
+      - name: 'Build image'
+        run: docker build --tag ts3-docker:test .
+
+      - name: 'Smoke test'
+        run: IMAGE=ts3-docker:test ./test.sh
 
       - name: 'Docker Hub login'
+        if: github.event_name != 'pull_request'
         uses: docker/login-action@v4.8.0
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
-      - name: 'Build and publish image'
+      # The -rN tag never moves, the others follow the newest build.
+      - name: 'Publish image'
+        if: github.event_name != 'pull_request'
         uses: docker/build-push-action@v7
         with:
           context: .
           push: true
           tags: |
             ${{ secrets.DOCKERHUB_USERNAME }}/ts3:latest
+            ${{ secrets.DOCKERHUB_USERNAME }}/ts3:${{ env.TS3_MINOR }}
             ${{ secrets.DOCKERHUB_USERNAME }}/ts3:${{ env.TS3_VERSION }}
+            ${{ secrets.DOCKERHUB_USERNAME }}/ts3:${{ env.TS3_VERSION }}-r${{ github.run_number }}
           labels: |
             org.opencontainers.image.revision=${{ github.sha }}

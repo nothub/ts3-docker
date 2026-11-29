@@ -1,0 +1,13 @@
+#!/bin/sh
+
+# Deploys a snapshot file to the server in this container.
+
+set -eu
+
+if test "$#" -ne 1; then
+    echo >&2 "usage: restore <file>"
+    exit 2
+fi
+
+# Channel files are not part of a snapshot, so keep the ones on the server.
+exec ts3snap-local --keepfiles deploy "$1"
