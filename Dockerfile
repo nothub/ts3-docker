@@ -4,7 +4,7 @@ ARG VERSION="3.13.9"
 ARG DOWNLOAD_CHECKSUM="82f58acdb2cffafa993d43ecc884133b9c6d59d15ec0dafcd7bbcd0d476a8510"
 ARG DOWNLOAD_URL="https://files.teamspeak-services.com/releases/server/${VERSION}/teamspeak3-server_linux_alpine-${VERSION}.tar.bz2"
 
-ARG TS3SNAP_VERSION="0.5.0"
+ARG TS3SNAP_VERSION="0.6.0"
 ARG TS3SNAP_URL="https://github.com/nothub/ts3snap/releases/download/v${TS3SNAP_VERSION}"
 
 ADD --checksum=sha256:${DOWNLOAD_CHECKSUM} ${DOWNLOAD_URL} /tmp/server.tar.bz2

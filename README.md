@@ -44,6 +44,14 @@ The server runs as uid and gid 1000. A bind mount needs that owner:
 mkdir data snapshots && chown 1000:1000 data snapshots
 ```
 
+Docker passes IPv4 clients through with their own address. IPv6 clients
+arrive through a Docker proxy, and the server sees the proxy's address for
+all of them. Bans by IP and the server's per-IP limits then hit every IPv6
+user at once. Publishing the ports for IPv4 only, for example
+`0.0.0.0:9987:9987/udp`, avoids that, but IPv6-only clients can no longer
+connect. Without an IPv6 (AAAA) record for the server's hostname, clients
+connect over IPv4 anyway.
+
 ---
 
 ### environment
@@ -90,6 +98,27 @@ docker compose exec ts3 restore /snapshots/ts.example.org-2026-11-27.json
 
 `cat` writes the file as uid 1000, so the container can read it. An encrypted
 snapshot needs its password in `TS3SNAP_SECRET`.
+
+---
+
+### moving from a native install
+
+Copying the server's data keeps everything, including bans, avatars and all
+ids. Stop the native server first, then copy its data next to the compose
+file:
+
+```shell
+sudo systemctl stop teamspeak
+mkdir data
+sudo cp -a /opt/ts3/ts3server.sqlitedb* /opt/ts3/files /opt/ts3/query_ip_allowlist.txt \
+    /opt/ts3/query_ip_denylist.txt /opt/ts3/ssh_host_rsa_key data/
+sudo chown -R 1000:1000 data
+```
+
+Use the paths of your install. Copy `licensekey.dat` as well if the server has
+one, and move any server parameters into the compose `command`. Set
+`TS3SNAP_PASS` to the existing `serveradmin` password, since no password is
+generated for an existing server.
 
 ---
 
