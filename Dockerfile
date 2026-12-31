@@ -1,6 +1,6 @@
 FROM alpine:3 AS fetch
 
-ARG VERSION="3.13.9"
+ARG VERSION="3.15.0"
 ARG DOWNLOAD_CHECKSUM="82f58acdb2cffafa993d43ecc884133b9c6d59d15ec0dafcd7bbcd0d476a8510"
 ARG DOWNLOAD_URL="https://files.teamspeak-services.com/releases/server/${VERSION}/teamspeak3-server_linux_alpine-${VERSION}.tar.bz2"
 
