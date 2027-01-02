@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 
-# Renovate bumps ARG VERSION but cannot compute the tarball sha256, because
-# TeamSpeak publishes no checksum for the alpine build.
+# Renovate bumps ARG VERSION but not the tarball sha256.
 
 set -o errexit
 set -o nounset
@@ -19,7 +18,7 @@ fi
 tmp="$(mktemp)"
 trap 'rm -f "${tmp}"' EXIT
 
-url="https://files.teamspeak-services.com/releases/server/${version}/teamspeak3-server_linux_alpine-${version}.tar.bz2"
+url="https://files.teamspeak-services.com/releases/server/${version}/teamspeak3-server_linux_amd64-${version}.tar.gz"
 echo "downloading ${url}" >&2
 curl --fail --silent --show-error --location --output "${tmp}" "${url}"
 

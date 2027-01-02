@@ -31,7 +31,7 @@
   "packageRules": [
     {
       "matchDatasources": ["docker"],
-      "matchPackageNames": ["alpine"],
+      "matchPackageNames": ["debian"],
       "pinDigests": false
     },
     {

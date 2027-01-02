@@ -9,7 +9,7 @@ on:
       - test.sh
       - .github/workflows/publish.yaml
   pull_request:
-  # Weekly rebuild, so Alpine fixes ship without a TeamSpeak release.
+  # Weekly rebuild, so Debian fixes ship without a TeamSpeak release.
   schedule:
     - cron: '17 4 * * 1'
   workflow_dispatch:

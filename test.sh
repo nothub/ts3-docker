@@ -99,7 +99,7 @@ docker run --detach --name "${name}" --read-only \
     --env TS3SNAP_SECRET=smoke-test-secret \
     --volume "${name}-data:/data" \
     --volume "${name}-snapshots:/snapshots" \
-    "${image}" query_protocols=raw,ssh > /dev/null
+    "${image}" --query-raw-enable=1 > /dev/null
 wait_for 30 query "whoami" || fail "query does not answer"
 
 echo "rootless" >&2

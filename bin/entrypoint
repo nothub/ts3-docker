@@ -2,10 +2,10 @@
 
 set -eu
 
-# Raw query and WebQuery send passwords in plain text, so only ssh is on by
-# default. The server takes the last of repeated parameters, so a
-# query_protocols argument from the user overrides this one.
-set -- "query_protocols=ssh" "$@"
+# The server only reads TSSERVER_LICENSE_ACCEPTED since 3.15.
+if test "${TS3SERVER_LICENSE:-}" = accept; then
+    export TSSERVER_LICENSE_ACCEPTED=accept
+fi
 
 # snapshot and restore log in as serveradmin, so the entrypoint needs its
 # password. Without TS3SNAP_PASS it uses a generated one, kept in /data. A
@@ -20,7 +20,7 @@ if test -z "${TS3SNAP_PASS:-}" && test -e "${pwfile}"; then
 fi
 if test -n "${TS3SNAP_PASS:-}"; then
     export TS3SNAP_PASS
-    set -- "serveradmin_password=${TS3SNAP_PASS}" "$@"
+    export TSSERVER_QUERY_ADMIN_PASSWORD="${TS3SNAP_PASS}"
 fi
 
 # /snapshots exists in the image, so only a mount keeps snapshots outside the
@@ -48,4 +48,4 @@ else
     ) &
 fi
 
-exec /opt/ts3/ts3server dbsqlpath=/opt/ts3/sql/ "$@"
+exec /opt/ts3/ts3server "$@"

@@ -11,7 +11,7 @@ if test -z "${TS3SNAP_PASS:-}" && test -e /data/serveradmin_password; then
     export TS3SNAP_PASS
 fi
 
-# query_protocols can disable either protocol. The loopback address is on
+# The server's options can disable either protocol. The loopback address is on
 # the server's default query allowlist, so no flood limits apply.
 if nc -z localhost 10011; then
     set -- --proto=raw --port=10011 "$@"
