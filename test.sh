@@ -80,8 +80,14 @@ query() {
     return "${status}"
 }
 
+# matches reads all of its input. grep --quiet exits at the first match, and with
+# pipefail the writer's broken pipe would then look like a missing match.
+matches() {
+    grep "$1" > /dev/null
+}
+
 has_channel() {
-    query "channelfind pattern=$1" | grep --quiet "channel_name=$1"
+    query "channelfind pattern=$1" | matches "channel_name=$1"
 }
 
 snapshots() {
@@ -133,7 +139,7 @@ test "$(snapshots)" = "1" || fail "expected one snapshot after restart, found $(
 
 # The server prints the password itself once, when it creates the account.
 echo "password stays out of the logs" >&2
-if docker logs --since "${restarted}" "${name}" 2>&1 | grep --quiet "${pass}"; then
+if docker logs --since "${restarted}" "${name}" 2>&1 | matches "${pass}"; then
     fail "password in container logs"
 fi
 
@@ -161,7 +167,7 @@ wait_for 30 listening 10022 || fail "existing server does not start"
 if docker exec "${default}" test -e /data/serveradmin_password; then
     fail "password generated for an existing server"
 fi
-docker logs "${default}" 2>&1 | grep --quiet "snapshots disabled: set TS3SNAP_PASS" \
+docker logs "${default}" 2>&1 | matches "snapshots disabled: set TS3SNAP_PASS" \
     || fail "no hint to set TS3SNAP_PASS"
 docker rm --force "${default}" > /dev/null
 
