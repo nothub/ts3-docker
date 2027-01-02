@@ -35,6 +35,10 @@
       "pinDigests": false
     },
     {
+      "matchDepNames": ["nothub/ts3snap"],
+      "minimumReleaseAge": null
+    },
+    {
       "matchDepNames": ["teamspeak-server"],
       "minimumReleaseAgeBehaviour": "timestamp-optional",
       "postUpgradeTasks": {
