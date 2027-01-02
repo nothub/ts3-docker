@@ -5,17 +5,15 @@ ARG DOWNLOAD_CHECKSUM="3a5b79c1b921bdb1c1fcfe31595cb46c06ebdcd6de2e21456bfd648ea
 ARG DOWNLOAD_URL="https://files.teamspeak-services.com/releases/server/${VERSION}/teamspeak3-server_linux_amd64-${VERSION}.tar.gz"
 
 ARG TS3SNAP_VERSION="0.6.0"
-ARG TS3SNAP_URL="https://github.com/nothub/ts3snap/releases/download/v${TS3SNAP_VERSION}"
+ARG TS3SNAP_CHECKSUM="d5434b32bc6d330011a7aeb0df8bf394f28a8b90a8c6c7c6d6ba416107706458"
+ARG TS3SNAP_URL="https://github.com/nothub/ts3snap/releases/download/v${TS3SNAP_VERSION}/ts3snap_${TS3SNAP_VERSION}_linux_amd64.tar.gz"
 
 ADD --checksum=sha256:${DOWNLOAD_CHECKSUM} ${DOWNLOAD_URL} /tmp/server.tar.gz
-ADD ${TS3SNAP_URL}/ts3snap_${TS3SNAP_VERSION}_linux_amd64.tar.gz ${TS3SNAP_URL}/checksums.txt /tmp/
+ADD --checksum=sha256:${TS3SNAP_CHECKSUM} ${TS3SNAP_URL} /tmp/ts3snap.tar.gz
 
-RUN mkdir /ts3                                                                        \
-    && tar -xzf /tmp/server.tar.gz -C /ts3 --strip-components 1                       \
-    && cd /tmp                                                                        \
-    && grep " ts3snap_${TS3SNAP_VERSION}_linux_amd64.tar.gz$" checksums.txt >ts3snap.sum \
-    && sha256sum -c ts3snap.sum                                                       \
-    && tar -xzf ts3snap_${TS3SNAP_VERSION}_linux_amd64.tar.gz ts3snap
+RUN mkdir /ts3                                                  \
+    && tar -xzf /tmp/server.tar.gz -C /ts3 --strip-components 1 \
+    && tar -xzf /tmp/ts3snap.tar.gz -C /tmp ts3snap
 
 # TeamSpeak has no musl build since 3.15.
 FROM debian:trixie-slim
