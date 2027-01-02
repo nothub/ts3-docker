@@ -4,8 +4,8 @@ ARG VERSION="3.15.0"
 ARG DOWNLOAD_CHECKSUM="3a5b79c1b921bdb1c1fcfe31595cb46c06ebdcd6de2e21456bfd648ea283e65c"
 ARG DOWNLOAD_URL="https://files.teamspeak-services.com/releases/server/${VERSION}/teamspeak3-server_linux_amd64-${VERSION}.tar.gz"
 
-ARG TS3SNAP_VERSION="0.6.0"
-ARG TS3SNAP_CHECKSUM="d5434b32bc6d330011a7aeb0df8bf394f28a8b90a8c6c7c6d6ba416107706458"
+ARG TS3SNAP_VERSION="0.6.1"
+ARG TS3SNAP_CHECKSUM="ab7d51e40479b7d9f755942a982ddc4d8be0a0bc8d8c16b4021864149dcb07c2"
 ARG TS3SNAP_URL="https://github.com/nothub/ts3snap/releases/download/v${TS3SNAP_VERSION}/ts3snap_${TS3SNAP_VERSION}_linux_amd64.tar.gz"
 
 ADD --checksum=sha256:${DOWNLOAD_CHECKSUM} ${DOWNLOAD_URL} /tmp/server.tar.gz
