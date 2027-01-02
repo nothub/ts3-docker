@@ -40,7 +40,10 @@
     },
     {
       "matchDepNames": ["teamspeak-server"],
-      "minimumReleaseAgeBehaviour": "timestamp-optional",
+      "minimumReleaseAgeBehaviour": "timestamp-optional"
+    },
+    {
+      "matchDepNames": ["teamspeak-server", "nothub/ts3snap"],
       "postUpgradeTasks": {
         "commands": ["./update-checksum.sh"],
         "fileFilters": ["Dockerfile"],
