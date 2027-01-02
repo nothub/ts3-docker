@@ -34,9 +34,10 @@ The ServerQuery password of `serveradmin` is generated on the first start:
 docker compose exec ts3 cat /data/serveradmin_password
 ```
 
-Arguments after the image name are passed to the server. ServerQuery listens
-only on ssh by default, `query_protocols=raw,ssh,http` enables raw query and
-WebQuery as well.
+Arguments after the image name are passed to the server, see its
+[options](https://github.com/teamspeak/teamspeak3-server/blob/HEAD/CONFIG.md).
+ServerQuery listens only on ssh by default, `--query-raw-enable=1` and
+`--query-http-enable=1` enable raw query and WebQuery as well.
 
 The server runs as uid and gid 1000. A bind mount needs that owner:
 
@@ -79,8 +80,8 @@ docker compose exec ts3 snapshot
 docker compose exec ts3 restore /snapshots/localhost-2026-11-29.json
 ```
 
-`restore` replaces the server's configuration and restarts the virtual
-server. Avatars and privilege keys are deleted, see the
+`restore` replaces the server's configuration and restarts the virtual server.
+Avatars, privilege keys and the virtual server's API keys are deleted, see the
 [ts3snap docs](https://github.com/nothub/ts3snap/blob/trunk/USAGE.txt).
 `ts3snap-local` runs any other ts3snap command against the server.
 
@@ -122,14 +123,33 @@ generated for an existing server.
 
 ---
 
+### upgrading from 3.13
+
+The first start of 3.15 updates the database, and 3.13 cannot read it
+afterwards. Stop the container and back up `/data` before the upgrade:
+
+```shell
+docker compose down
+sudo cp -a data data-3.13
+```
+
+Arguments in the 3.13 form (`name=value`) stop the server from starting. The
+[upgrade guide](https://github.com/teamspeak/teamspeak3-server/blob/HEAD/UPGRADE.md)
+lists the new names. Of the `TS3SERVER_*` variables only `TS3SERVER_LICENSE`
+still works.
+
+To go back, restore the backup and pin the image to `n0thub/ts3:3.13`.
+
+---
+
 ### migrating from the root image
 
 - Give existing data to uid 1000 once:
   `docker run --rm --user 0 --entrypoint chown -v <volume>:/data n0thub/ts3 -R 1000:1000 /data`
 - `PUID`, `PGID` and `QUERY_CLIENT` are gone. Remove the Docker gateway line
   that earlier images added to `/data/query_ip_allowlist.txt`.
-- Raw query (10011) and WebQuery (10080) are off unless enabled with
-  `query_protocols`.
+- Raw query (10011) and WebQuery (10080) are off unless enabled, see
+  above.
 - No password is generated for an existing server, since that would replace
   the one its tools use. Snapshots need `TS3SNAP_PASS` there.
 
@@ -137,8 +157,8 @@ generated for an existing server.
 
 ### tags
 
-- `latest`, `3.13`, `3.13.9` - newest build
-- `3.13.9-r<n>` - one build, never moves
+- `latest`, `3.15`, `3.15.0` - newest build
+- `3.15.0-r<n>` - one build, never moves
 
 ---
 
